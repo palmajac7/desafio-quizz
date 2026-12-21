@@ -1,6 +1,6 @@
 /* Service worker do Desafio Quizz.
    Aumenta VERSION sempre que publicares uma nova versão da app. */
-const VERSION = 'v3.2-1';
+const VERSION = 'v3.2-2';
 const CORE_CACHE = 'desafio-quizz-core-' + VERSION;
 const RUNTIME_CACHE = 'desafio-quizz-runtime';
 
@@ -27,13 +27,18 @@ const EXTERNAL_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const core = await caches.open(CORE_CACHE);
-    await core.addAll(CORE_FILES);
+    // cache:'reload' ignora a cache HTTP, para guardar sempre a versão mais recente.
+    await Promise.all(CORE_FILES.map((f) => core.add(new Request(f, { cache: 'reload' }))));
     const runtime = await caches.open(RUNTIME_CACHE);
     await Promise.all(EXTERNAL_FILES.map(async (url) => {
       try { await runtime.add(new Request(url, { mode: 'no-cors' })); } catch (e) {}
     }));
-    self.skipWaiting();
+    // Não ativa sozinho: espera que a pessoa toque em «Atualizar agora».
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

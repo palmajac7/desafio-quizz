@@ -128,7 +128,7 @@
                     <span>📈</span><span class="hidden sm:inline">Progresso</span>
                 </button>
                 <button onclick="window.openBackupModal()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
-                    <span>💾</span><span class="hidden md:inline">Importar/Exportar</span>
+                    <span class="relative">💾<span id="update-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-violet-400 border border-slate-900"></span></span><span class="hidden md:inline">Importar/Exportar</span>
                 </button>
                 <button onclick="window.openSettingsModal()" aria-label="Personalização" title="Personalização" class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/40 text-violet-200 text-lg sm:text-xl font-bold inline-flex items-center justify-center transition focus:outline-none focus:ring-2 focus:ring-violet-400"><span aria-hidden="true">⚙️</span></button>
             </nav>
@@ -582,6 +582,21 @@
                     <button onclick="window.downloadStandaloneHtml()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold">
                         ⬇ Descarregar Desafio_Quizz.html
                     </button>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
+                    <div class="font-extrabold text-violet-300 uppercase tracking-wider">4. Atualizações da Aplicação</div>
+                    <p class="text-slate-300">Versão instalada: <strong class="text-white">v3.2</strong></p>
+                    <p id="update-status" class="text-slate-400">Toca em «Procurar atualizações» para ver se existe uma versão mais recente.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="btn-check-update" onclick="window.checkForUpdates()" class="px-3 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 font-bold">
+                            🔄 Procurar atualizações
+                        </button>
+                        <button id="btn-apply-update" onclick="window.applyUpdate()" class="hidden px-3 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-extrabold">
+                            ⬆ Atualizar agora
+                        </button>
+                    </div>
+                    <p class="text-slate-500">O teu progresso e as estatísticas não são afetados pela atualização.</p>
                 </div>
             </div>
         </div>
@@ -7281,12 +7296,88 @@
         </div>
     </footer>
 <script>
-        // PWA: regista o service worker apenas quando a app está num endereço http(s).
-        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
-            });
-        }
+        // PWA: registo do service worker e verificação manual de atualizações.
+        (function () {
+            const supported = ('serviceWorker' in navigator) && /^https?:$/.test(location.protocol);
+            let swReg = null;
+            let swWaiting = null;
+            let applyRequested = false;
+
+            function setStatus(msg) {
+                const el = document.getElementById('update-status');
+                if (el) el.textContent = msg;
+            }
+            function showApply(show) {
+                const b = document.getElementById('btn-apply-update');
+                if (b) b.classList.toggle('hidden', !show);
+                const dot = document.getElementById('update-dot');
+                if (dot) dot.classList.toggle('hidden', !show);
+            }
+            function onWaiting(worker) {
+                swWaiting = worker;
+                setStatus('Há uma nova versão disponível. Toca em «Atualizar agora» para a instalar.');
+                showApply(true);
+            }
+            function track(worker) {
+                if (!worker) return;
+                worker.addEventListener('statechange', () => {
+                    if (worker.state === 'installed' && navigator.serviceWorker.controller) onWaiting(worker);
+                });
+            }
+
+            if (supported) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+                        swReg = reg;
+                        if (reg.waiting && navigator.serviceWorker.controller) onWaiting(reg.waiting);
+                        reg.addEventListener('updatefound', () => track(reg.installing));
+                    }).catch(() => {});
+                });
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (applyRequested) location.reload();
+                });
+            }
+
+            window.checkForUpdates = async function () {
+                if (!supported) {
+                    setStatus('As atualizações só estão disponíveis na versão instalada a partir do endereço web (não no ficheiro .html local).');
+                    return;
+                }
+                const btn = document.getElementById('btn-check-update');
+                if (btn) btn.disabled = true;
+                setStatus('A procurar atualizações...');
+                try {
+                    const reg = swReg || await navigator.serviceWorker.getRegistration();
+                    if (!reg) { setStatus('Não foi possível encontrar o registo da aplicação. Tenta recarregar a página.'); return; }
+                    swReg = reg;
+                    if (reg.waiting) { onWaiting(reg.waiting); return; }
+                    await reg.update();
+                    if (reg.waiting) { onWaiting(reg.waiting); return; }
+                    if (reg.installing) {
+                        const w = reg.installing;
+                        await new Promise((resolve) => {
+                            const t = setTimeout(resolve, 25000);
+                            w.addEventListener('statechange', () => {
+                                if (w.state === 'installed' || w.state === 'redundant') { clearTimeout(t); resolve(); }
+                            });
+                        });
+                        if (reg.waiting) { onWaiting(reg.waiting); return; }
+                    }
+                    setStatus('Já tens a versão mais recente.');
+                } catch (e) {
+                    setStatus('Não foi possível verificar. Confirma que tens ligação à internet e tenta de novo.');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            };
+
+            window.applyUpdate = function () {
+                if (!swWaiting) { window.checkForUpdates(); return; }
+                applyRequested = true;
+                setStatus('A atualizar... a aplicação vai reiniciar.');
+                swWaiting.postMessage({ type: 'SKIP_WAITING' });
+            };
+        })();
     </script>
 </body>
 </html>
