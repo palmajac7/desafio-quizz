@@ -595,12 +595,83 @@
                         <button id="btn-check-update" onclick="window.checkForUpdates()" class="px-3 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 font-bold">
                             🔄 Procurar atualizações
                         </button>
+                        <button onclick="window.openReleaseNotes()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold">
+                            📋 Novidades
+                        </button>
                         <button id="btn-apply-update" onclick="window.applyUpdate()" class="hidden px-3 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-extrabold">
                             ⬆ Atualizar agora
                         </button>
                     </div>
                     <p class="text-slate-500">O teu progresso e as estatísticas não são afetados pela atualização.</p>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: NOVIDADES (RELEASE NOTES) -->
+    <div id="modal-releasenotes" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="w-full max-w-xl max-h-[90vh] rounded-2xl bg-slate-900 border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-black text-white">📋 Novidades</h3>
+                    <p class="text-xs text-slate-400">Release Notes do Desafio Quizz</p>
+                </div>
+                <button onclick="window.closeModal('modal-releasenotes')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scroll space-y-5 text-xs text-slate-300 leading-relaxed">
+                <section class="space-y-2">
+                    <h4 class="text-sm font-black text-sky-300">v3.3 — 21/12/2026</h4>
+                    <p class="font-bold text-white">Aplicação instalável (PWA)</p>
+                    <ul class="list-disc pl-5 space-y-1"><li>A aplicação pode ser instalada no telemóvel, no tablet ou no computador a partir do endereço web. Abre em ecrã inteiro, com ícone próprio, e funciona sem internet depois da primeira abertura.</li></ul>
+                    <p class="font-bold text-white">Atualizações dentro da aplicação</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Em Importar/Exportar, nova secção «Atualizações da Aplicação»: procura versões novas e instala-as com um toque, sem perder o progresso, as estatísticas nem as conquistas.</li>
+                        <li>Quando existe uma versão nova, surge um ponto violeta no botão Importar/Exportar.</li>
+                        <li>Botão «Novidades» na mesma secção, que mostra estas Release Notes dentro da aplicação.</li>
+                    </ul>
+                    <p class="font-bold text-white">Imagens de Arte incluídas na aplicação</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>As 45 obras de Arte passam a fazer parte da própria aplicação. Carregam mais depressa, não dependem da Wikimedia e ficam disponíveis offline.</li>
+                        <li>Novo botão para exportar as imagens (.zip), pensado para quem publica a aplicação.</li>
+                    </ul>
+                    <p class="font-bold text-white">Alterações</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>No ecrã inicial, «O meu progresso» passa a «Progresso».</li>
+                        <li>O número da versão e a data de última atualização passam a ser atualizados em cada publicação.</li>
+                    </ul>
+                </section>
+                <section class="space-y-2 border-t border-slate-800 pt-4">
+                    <h4 class="text-sm font-black text-sky-300">v3.2</h4>
+                    <p class="font-bold text-white">Novas categorias</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>🫀 Corpo Humano — 46 questões sobre anatomia, órgãos, sistemas, sentidos e fisiologia.</li>
+                        <li>🍽️ Gastronomia Mundial — 51 questões sobre pratos tradicionais e as suas origens, incluindo especialidades portuguesas.</li>
+                        <li>🍷 Vinhos de Portugal — 58 questões sobre vinhos portugueses e respetivas regiões de produção.</li>
+                    </ul>
+                    <p class="font-bold text-white">Capitais dos EUA no Apoio</p>
+                    <p>Seletor para alternar entre as capitais dos estados (visualização original) e os nomes dos estados. A seleção atualiza também as etiquetas do mapa.</p>
+                    <p class="font-bold text-white">Conquistas</p>
+                    <p>Quando desbloqueias uma conquista, surge uma pequena janela com o troféu, o título e a descrição. Se forem desbloqueadas várias ao mesmo tempo, aparecem sequencialmente. As conquistas antigas não originam janelas ao iniciar a aplicação.</p>
+                    <p class="font-bold text-white">Correções</p>
+                    <ul class="list-disc pl-5 space-y-1"><li>Corrigida a correspondência entre as imagens e as respostas na categoria Arte, em Apoio.</li></ul>
+                </section>
+                <section class="space-y-2 border-t border-slate-800 pt-4">
+                    <h4 class="text-sm font-black text-sky-300">v3.1</h4>
+                    <p class="font-bold text-white">Novas categorias</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Moedas Oficiais — 195 questões. Uma questão por país, com a moeda e o respetivo código ISO 4217.</li>
+                        <li>Línguas Oficiais — 195 questões. Uma questão por país, incluindo as respetivas línguas oficiais e reconhecidas a nível nacional.</li>
+                    </ul>
+                    <p class="font-bold text-white">Novas funcionalidades</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Testes e blocos: 20 blocos por categoria, com perguntas de escolha múltipla.</li>
+                        <li>Modo Estudar: consulta da base de dados e cartões de apoio.</li>
+                        <li>Estatísticas: contabilização de respostas e desempenho por categoria.</li>
+                        <li>Sistema de Conquistas: novas conquistas específicas, incluindo respostas certas, precisão e conclusão dos cartões.</li>
+                        <li>Painel «O meu progresso»: inclusão no desempenho por categoria e nas conquistas.</li>
+                        <li>Importação e exportação: compatibilidade com o sistema de backup existente.</li>
+                    </ul>
+                </section>
             </div>
         </div>
     </div>
@@ -7511,6 +7582,18 @@
                     if (btn) btn.disabled = false;
                 }
             };
+
+            const APP_VERSION = 'v3.3';
+            window.openReleaseNotes = function () {
+                const m = document.getElementById('modal-releasenotes');
+                if (m) m.classList.remove('hidden');
+            };
+            // Depois de uma atualização, mostra as novidades uma única vez.
+            try {
+                const prev = localStorage.getItem('desafio_quizz_last_seen_version');
+                if (prev && prev !== APP_VERSION) setTimeout(window.openReleaseNotes, 800);
+                localStorage.setItem('desafio_quizz_last_seen_version', APP_VERSION);
+            } catch (e) {}
 
             window.applyUpdate = function () {
                 if (!swWaiting) { window.checkForUpdates(); return; }

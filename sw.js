@@ -1,6 +1,6 @@
 /* Service worker do Desafio Quizz.
    Aumenta VERSION sempre que publicares uma nova versão da app. */
-const VERSION = 'v3.3-1';
+const VERSION = 'v3.3-2';
 const CORE_CACHE = 'desafio-quizz-core-' + VERSION;
 const RUNTIME_CACHE = 'desafio-quizz-runtime';
 const ART_CACHE = 'desafio-quizz-art';
