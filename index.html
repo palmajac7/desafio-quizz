@@ -105,7 +105,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-none">Desafio Quizz</h1>
-                        <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[10px] font-extrabold font-mono">v3.3</span>
+                        <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[10px] font-extrabold font-mono">v3.4</span>
                     </div>
                     <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Cultura Geral &amp; Mapas Interativos</p>
                 </div>
@@ -580,7 +580,25 @@
                 </div>
 
                 <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
-                    <div class="font-extrabold text-sky-300 uppercase tracking-wider">3. Aplicação Autónoma (.HTML)</div>
+                    <div class="font-extrabold text-amber-300 uppercase tracking-wider">3. Lembrete de Backup</div>
+                    <p id="backup-reminder-status" class="text-slate-300"></p>
+                    <label class="flex items-center gap-2 text-slate-200 font-bold cursor-pointer">
+                        <input id="backup-reminder-toggle" type="checkbox" onchange="window.setBackupReminderEnabled(this.checked)" class="w-4 h-4 accent-emerald-400">
+                        Lembrar-me de exportar o progresso
+                    </label>
+                    <div class="flex items-center gap-2 text-slate-300">
+                        <span>Frequência:</span>
+                        <select id="backup-reminder-days" onchange="window.setBackupReminderDays(this.value)" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-1 text-slate-100 font-bold">
+                            <option value="7">Todas as semanas</option>
+                            <option value="14">De 2 em 2 semanas</option>
+                            <option value="30">Todos os meses</option>
+                        </select>
+                    </div>
+                    <p class="text-slate-500">O aviso aparece quando abres a aplicação e já passou esse tempo desde o último backup exportado. O progresso fica guardado apenas neste dispositivo.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
+                    <div class="font-extrabold text-sky-300 uppercase tracking-wider">4. Aplicação Autónoma (.HTML)</div>
                     <p class="text-slate-400">Transfere este ficheiro HTML completo com todas as perguntas, mapas e imagens em cache embutidas.</p>
                     <button onclick="window.downloadStandaloneHtml()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold">
                         ⬇ Descarregar Desafio_Quizz.html
@@ -588,8 +606,8 @@
                 </div>
 
                 <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
-                    <div class="font-extrabold text-violet-300 uppercase tracking-wider">4. Atualizações da Aplicação</div>
-                    <p class="text-slate-300">Versão instalada: <strong class="text-white">v3.3</strong></p>
+                    <div class="font-extrabold text-violet-300 uppercase tracking-wider">5. Atualizações da Aplicação</div>
+                    <p class="text-slate-300">Versão instalada: <strong class="text-white">v3.4</strong></p>
                     <p id="update-status" class="text-slate-400">Toca em «Procurar atualizações» para ver se existe uma versão mais recente.</p>
                     <div class="flex flex-wrap gap-2">
                         <button id="btn-check-update" onclick="window.checkForUpdates()" class="px-3 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 font-bold">
@@ -620,6 +638,15 @@
             </div>
             <div class="p-5 overflow-y-auto custom-scroll space-y-5 text-xs text-slate-300 leading-relaxed">
                 <section class="space-y-2">
+                    <h4 class="text-sm font-black text-sky-300">v3.4 — 21/12/2026</h4>
+                    <p class="font-bold text-white">Lembrete de backup</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>A aplicação avisa-te quando já passou uma semana desde o último backup do progresso, com um botão para exportar logo ali.</li>
+                        <li>Em Importar/Exportar, nova secção «Lembrete de Backup»: mostra a data do último backup e permite desligar o aviso ou escolher a frequência (semanal, quinzenal ou mensal).</li>
+                        <li>O aviso só aparece se já tiveres progresso guardado e pode ser adiado por um dia.</li>
+                    </ul>
+                </section>
+                <section class="space-y-2 border-t border-slate-800 pt-4">
                     <h4 class="text-sm font-black text-sky-300">v3.3 — 21/12/2026</h4>
                     <p class="font-bold text-white">Aplicação instalável (PWA)</p>
                     <ul class="list-disc pl-5 space-y-1"><li>A aplicação pode ser instalada no telemóvel, no tablet ou no computador a partir do endereço web. Abre em ecrã inteiro, com ícone próprio, e funciona sem internet depois da primeira abertura.</li></ul>
@@ -7498,7 +7525,7 @@
     <footer class="max-w-7xl mx-auto mt-10 px-4 sm:px-6 pb-8">
         <hr class="border-t border-slate-700/80 mb-4">
         <div class="text-center text-[11px] sm:text-xs text-slate-400 leading-relaxed">
-            <p><span class="font-semibold text-slate-300">Versão:</span> v.3.3 <span class="mx-1.5 text-slate-600">|</span> <span class="font-semibold text-slate-300">Última atualização:</span> 21/12/2026</p>
+            <p><span class="font-semibold text-slate-300">Versão:</span> v.3.4 <span class="mx-1.5 text-slate-600">|</span> <span class="font-semibold text-slate-300">Última atualização:</span> 21/12/2026</p>
             <p class="mt-1"><span class="font-semibold text-slate-300">Criador:</span> Jacinto Palma <span class="mx-1.5 text-slate-600">|</span> <a href="mailto:palmajac7@gmail.com" class="text-sky-300 hover:text-sky-200 underline underline-offset-2">palmajac7@gmail.com</a></p>
         </div>
     </footer>
@@ -7583,7 +7610,7 @@
                 }
             };
 
-            const APP_VERSION = 'v3.3';
+            const APP_VERSION = 'v3.4';
             window.openReleaseNotes = function () {
                 const m = document.getElementById('modal-releasenotes');
                 if (m) m.classList.remove('hidden');
@@ -7601,6 +7628,142 @@
                 setStatus('A atualizar... a aplicação vai reiniciar.');
                 swWaiting.postMessage({ type: 'SKIP_WAITING' });
             };
+        })();
+
+        // Lembrete de backup do progresso.
+        (function () {
+            const KEY = 'desafio_quizz_backup_reminder_v1';
+            const DAY = 86400000;
+            let shownThisSession = false;
+
+            function load() {
+                try {
+                    const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+                    if (o && typeof o === 'object') {
+                        return {
+                            enabled: o.enabled !== false,
+                            days: [7, 14, 30].includes(Number(o.days)) ? Number(o.days) : 7,
+                            lastBackup: Number(o.lastBackup) || 0,
+                            since: Number(o.since) || 0,
+                            snoozeUntil: Number(o.snoozeUntil) || 0
+                        };
+                    }
+                } catch (e) {}
+                return { enabled: true, days: 7, lastBackup: 0, since: 0, snoozeUntil: 0 };
+            }
+            function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+            function hasProgress() {
+                try { return typeof STORAGE_KEY !== 'undefined' && !!localStorage.getItem(STORAGE_KEY); } catch (e) { return false; }
+            }
+            function fmtDate(ts) { return new Date(ts).toLocaleDateString('pt-PT'); }
+            function daysSince(ts) { return Math.floor((Date.now() - ts) / DAY); }
+            function plural(n) { return n === 1 ? '1 dia' : n + ' dias'; }
+
+            // Marca o início da contagem na primeira utilização.
+            (function init() {
+                const o = load();
+                if (!o.since) { o.since = Date.now(); save(o); }
+            })();
+
+            function refreshUI() {
+                const o = load();
+                const st = document.getElementById('backup-reminder-status');
+                const tg = document.getElementById('backup-reminder-toggle');
+                const sel = document.getElementById('backup-reminder-days');
+                if (tg) tg.checked = o.enabled;
+                if (sel) { sel.value = String(o.days); sel.disabled = !o.enabled; }
+                if (st) {
+                    st.textContent = o.lastBackup
+                        ? 'Último backup exportado: ' + fmtDate(o.lastBackup) + ' (há ' + plural(daysSince(o.lastBackup)) + ').'
+                        : 'Ainda não exportaste nenhum backup neste dispositivo.';
+                }
+            }
+
+            function removeBanner() {
+                const b = document.getElementById('backup-banner');
+                if (b) b.remove();
+            }
+
+            function showBanner() {
+                if (document.getElementById('backup-banner')) return;
+                const o = load();
+                const msg = o.lastBackup
+                    ? 'Já passaram ' + plural(daysSince(o.lastBackup)) + ' desde o teu último backup (' + fmtDate(o.lastBackup) + ').'
+                    : 'Ainda não exportaste um backup do teu progresso.';
+                const el = document.createElement('div');
+                el.id = 'backup-banner';
+                el.className = 'fixed left-3 right-3 bottom-3 z-[65] max-w-md mx-auto rounded-2xl bg-slate-900 border border-emerald-400/50 shadow-2xl p-4 text-xs text-slate-200';
+                el.style.marginBottom = 'env(safe-area-inset-bottom, 0px)';
+                el.innerHTML =
+                    '<div class="font-extrabold text-emerald-300 mb-1">💾 Lembrete de backup</div>' +
+                    '<p class="mb-3 text-slate-300"></p>' +
+                    '<div class="flex flex-wrap gap-2">' +
+                    '<button type="button" data-act="export" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Exportar agora</button>' +
+                    '<button type="button" data-act="later" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold">Mais tarde</button>' +
+                    '</div>';
+                el.querySelector('p').textContent = msg;
+                el.querySelector('[data-act="export"]').addEventListener('click', () => {
+                    if (typeof window.exportProgressJson === 'function') window.exportProgressJson();
+                    removeBanner();
+                });
+                el.querySelector('[data-act="later"]').addEventListener('click', () => {
+                    const cur = load();
+                    cur.snoozeUntil = Date.now() + DAY;
+                    save(cur);
+                    removeBanner();
+                });
+                document.body.appendChild(el);
+            }
+
+            function checkDue() {
+                if (shownThisSession) return;
+                const o = load();
+                if (!o.enabled || !hasProgress()) return;
+                if (Date.now() < o.snoozeUntil) return;
+                const ref = o.lastBackup || o.since;
+                if (ref && (Date.now() - ref) >= o.days * DAY) {
+                    shownThisSession = true;
+                    showBanner();
+                }
+            }
+
+            // Regista um backup quando o progresso é exportado.
+            const originalExport = window.exportProgressJson;
+            if (typeof originalExport === 'function') {
+                window.exportProgressJson = function () {
+                    const result = originalExport.apply(this, arguments);
+                    const o = load();
+                    o.lastBackup = Date.now();
+                    o.snoozeUntil = 0;
+                    save(o);
+                    removeBanner();
+                    refreshUI();
+                    return result;
+                };
+            }
+
+            const originalOpen = window.openBackupModal;
+            if (typeof originalOpen === 'function') {
+                window.openBackupModal = function () {
+                    const r = originalOpen.apply(this, arguments);
+                    refreshUI();
+                    return r;
+                };
+            }
+
+            window.setBackupReminderEnabled = function (on) {
+                const o = load(); o.enabled = !!on; save(o); refreshUI();
+                if (!on) removeBanner();
+            };
+            window.setBackupReminderDays = function (v) {
+                const o = load(); o.days = [7, 14, 30].includes(Number(v)) ? Number(v) : 7; save(o); refreshUI();
+            };
+
+            window.addEventListener('load', () => setTimeout(checkDue, 2500));
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') setTimeout(checkDue, 800);
+            });
+            refreshUI();
         })();
     </script>
 </body>
