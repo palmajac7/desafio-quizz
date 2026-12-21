@@ -105,7 +105,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-black tracking-tight text-white leading-none">Desafio Quizz</h1>
-                        <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[10px] font-extrabold font-mono">v3.4</span>
+                        <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[10px] font-extrabold font-mono">v3.5</span>
                     </div>
                     <p class="text-[11px] text-slate-400 hidden sm:block mt-0.5">Cultura Geral &amp; Mapas Interativos</p>
                 </div>
@@ -152,6 +152,8 @@
                     A carregar...
                 </div>
             </div>
+
+            <div id="daily-card" class="mb-3.5"></div>
 
             <div id="themes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
         </section>
@@ -607,7 +609,7 @@
 
                 <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700 space-y-2">
                     <div class="font-extrabold text-violet-300 uppercase tracking-wider">5. Atualizações da Aplicação</div>
-                    <p class="text-slate-300">Versão instalada: <strong class="text-white">v3.4</strong></p>
+                    <p class="text-slate-300">Versão instalada: <strong class="text-white">v3.5</strong></p>
                     <p id="update-status" class="text-slate-400">Toca em «Procurar atualizações» para ver se existe uma versão mais recente.</p>
                     <div class="flex flex-wrap gap-2">
                         <button id="btn-check-update" onclick="window.checkForUpdates()" class="px-3 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 font-bold">
@@ -626,6 +628,22 @@
         </div>
     </div>
 
+    <!-- MODAL: DESAFIO DIÁRIO -->
+    <div id="modal-daily" class="hidden fixed inset-0 z-[60] bg-slate-950/95 overflow-y-auto">
+        <div class="min-h-full flex items-start sm:items-center justify-center p-3">
+            <div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-black text-white">📅 Desafio diário</h3>
+                        <p id="daily-date-label" class="text-xs text-slate-400"></p>
+                    </div>
+                    <button onclick="window.closeDailyChallenge()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕</button>
+                </div>
+                <div id="daily-body" class="p-4 space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: NOVIDADES (RELEASE NOTES) -->
     <div id="modal-releasenotes" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="w-full max-w-xl max-h-[90vh] rounded-2xl bg-slate-900 border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
@@ -638,6 +656,19 @@
             </div>
             <div class="p-5 overflow-y-auto custom-scroll space-y-5 text-xs text-slate-300 leading-relaxed">
                 <section class="space-y-2">
+                    <h4 class="text-sm font-black text-sky-300">v3.5 — 21/12/2026</h4>
+                    <p class="font-bold text-white">Desafio diário</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Novo cartão «Desafio diário» no ecrã inicial: 10 perguntas de escolha múltipla, de 10 categorias diferentes, com 20 segundos por pergunta. Se o tempo acabar, a pergunta conta como errada.</li>
+                        <li>As perguntas são as mesmas durante todo o dia e mudam à meia-noite. Cada dia tem uma só tentativa.</li>
+                        <li>Sequência de dias seguidos, com a melhor sequência registada, e revisão das respostas no fim.</li>
+                        <li>Os resultados contam para as estatísticas, os erros e o histórico, e entram no backup do progresso.</li>
+                        <li>Novas conquistas: Primeiro Desafio Diário, 3 dias seguidos, uma semana seguida, um mês seguido e Desafio Perfeito (10/10).</li>
+                    </ul>
+                    <p class="font-bold text-white">Correções</p>
+                    <ul class="list-disc pl-5 space-y-1"><li>O lembrete de backup (v3.4) não aparecia por um erro de deteção do progresso guardado. Já funciona.</li></ul>
+                </section>
+                <section class="space-y-2 border-t border-slate-800 pt-4">
                     <h4 class="text-sm font-black text-sky-300">v3.4 — 21/12/2026</h4>
                     <p class="font-bold text-white">Lembrete de backup</p>
                     <ul class="list-disc pl-5 space-y-1">
@@ -4465,7 +4496,7 @@
             Object.keys(MAPS_CONFIG).forEach(k => {
                 maps[k] = { answered: 0, correct: 0, rounds: 0, completedBlocks: {} };
             });
-            return { totalAnswered: 0, totalCorrect: 0, totalWrong: 0, themes, maps, history: [], mistakes: [], achievements: {} };
+            return { totalAnswered: 0, totalCorrect: 0, totalWrong: 0, themes, maps, history: [], mistakes: [], achievements: {}, daily: { results: {} } };
         }
 
         let appStats = createEmptyStats();
@@ -4524,6 +4555,7 @@
                     appStats.history = Array.isArray(parsed.history) ? parsed.history : [];
                     appStats.mistakes = Array.isArray(parsed.mistakes) ? parsed.mistakes : [];
                     appStats.achievements = parsed.achievements && typeof parsed.achievements === 'object' ? parsed.achievements : {};
+                    appStats.daily = sanitizeDaily(parsed.daily);
                     Object.keys(base.themes).forEach(k => {
                         if (parsed.themes && parsed.themes[k]) {
                             appStats.themes[k] = { ...base.themes[k], ...parsed.themes[k] };
@@ -5241,6 +5273,7 @@
         };
 
         function renderThemesGrid() {
+            renderDailyCard();
             const grid = document.getElementById('themes-grid');
             grid.innerHTML = '';
 
@@ -6233,6 +6266,7 @@
             // As conquistas de cartões/categorias são calculadas a partir dos
             // completedBlocks existentes, sem alterar esses registos.
             evaluateCardAchievements();
+            evaluateDailyAchievements();
             if (Object.keys(appStats.achievements).length !== before) saveState();
         }
 
@@ -7229,7 +7263,12 @@
                 ['ten_tests', '🥈', '10 testes realizados', 'Realizar 10 testes.'],
                 ['perfect_category', '💯', '100% numa categoria', 'Obter 100% num teste de uma categoria.'],
                 ['five_over_90', '🔥', '5 testes acima de 90%', 'Concluir 5 testes consecutivos com mais de 90%.'],
-                ['half_cards', '🌟', 'Metade dos cartões', 'Concluir pelo menos metade de todos os cartões disponíveis.']
+                ['half_cards', '🌟', 'Metade dos cartões', 'Concluir pelo menos metade de todos os cartões disponíveis.'],
+                ['daily_first', '📅', 'Primeiro Desafio Diário', 'Concluir o primeiro desafio diário.'],
+                ['daily_streak_3', '🔥', '3 dias seguidos', 'Concluir o desafio diário 3 dias seguidos.'],
+                ['daily_streak_7', '🔥', 'Uma semana seguida', 'Concluir o desafio diário 7 dias seguidos.'],
+                ['daily_streak_30', '🏆', 'Um mês seguido', 'Concluir o desafio diário 30 dias seguidos.'],
+                ['daily_perfect', '💎', 'Desafio Perfeito', 'Acertar 10/10 num desafio diário.']
             ];
             Object.values(DATASETS).forEach(ds => achievementDefs.push([`category_${ds.key}`, '🎖️', `Categoria concluída: ${ds.title}`, `Concluir todos os cartões de ${ds.title}.`]));
             Object.values(MAPS_CONFIG).forEach(cfg => achievementDefs.push([`category_map_${cfg.key}`, '🗺️', `Mapa concluído: ${cfg.title}`, `Concluir todos os cartões de ${cfg.title}.`]));
@@ -7437,6 +7476,7 @@
                     const parsed = JSON.parse(reader.result);
                     if (parsed && typeof parsed === 'object') {
                         appStats = { ...createEmptyStats(), ...parsed, achievements: parsed.achievements && typeof parsed.achievements === 'object' ? parsed.achievements : {} };
+                        appStats.daily = sanitizeDaily(appStats.daily);
                         saveState();
                         reconcileAchievementsFromSavedProgress();
                         window.closeModal('modal-backup');
@@ -7498,6 +7538,370 @@
             setSplashProgress(25, 'A carregar estado e estatísticas...');
         });
 
+        /* =====================================================================
+           DESAFIO DIÁRIO: 10 perguntas de 10 categorias, 20 s por pergunta
+           ===================================================================== */
+        const DAILY_QUESTIONS = 10;
+        const DAILY_SECONDS = 20;
+        const DAILY_MAX_DAYS = 400;
+        let dailyState = null;
+        let dailyTimerHandle = null;
+
+        function dqEsc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function sanitizeDaily(d) {
+            const out = { results: {} };
+            const r = d && typeof d === 'object' && d.results && typeof d.results === 'object' ? d.results : {};
+            Object.keys(r).forEach(k => {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+                const v = r[k] || {};
+                const total = Math.max(1, Number(v.total) || DAILY_QUESTIONS);
+                const score = Math.min(total, Math.max(0, Number(v.score) || 0));
+                out.results[k] = { score, total };
+            });
+            const keys = Object.keys(out.results).sort();
+            if (keys.length > DAILY_MAX_DAYS) keys.slice(0, keys.length - DAILY_MAX_DAYS).forEach(k => delete out.results[k]);
+            return out;
+        }
+
+        function getDailyResults() {
+            if (!appStats.daily || typeof appStats.daily !== 'object' || !appStats.daily.results) appStats.daily = { results: {} };
+            return appStats.daily.results;
+        }
+
+        function dailyDateKey(d) {
+            const dt = d || new Date();
+            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        }
+        function dailyPrevKey(k) {
+            const p = k.split('-').map(Number);
+            const d = new Date(p[0], p[1] - 1, p[2]);
+            d.setDate(d.getDate() - 1);
+            return dailyDateKey(d);
+        }
+        function getDailyStreak() {
+            const res = getDailyResults();
+            const today = dailyDateKey();
+            let k = res[today] ? today : dailyPrevKey(today);
+            let n = 0;
+            while (res[k]) { n++; k = dailyPrevKey(k); }
+            return n;
+        }
+        function getDailyBestStreak() {
+            const keys = Object.keys(getDailyResults()).sort();
+            let best = 0, run = 0;
+            keys.forEach((k, i) => {
+                run = (i > 0 && dailyPrevKey(k) === keys[i - 1]) ? run + 1 : 1;
+                if (run > best) best = run;
+            });
+            return best;
+        }
+
+        function dailySeed(str) {
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+            return h >>> 0;
+        }
+        function mulberry32(a) {
+            return function () {
+                a |= 0; a = a + 0x6D2B79F5 | 0;
+                let t = Math.imul(a ^ a >>> 15, 1 | a);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+        // Mesmas perguntas para o mesmo dia: 10 categorias distintas, uma pergunta de cada.
+        function buildDailyQuestions(dateKey) {
+            const rnd = mulberry32(dailySeed('desafio-quizz:' + dateKey));
+            const keys = Object.keys(DATASETS).filter(k => DATASETS[k].items && DATASETS[k].items.length).sort();
+            for (let i = keys.length - 1; i > 0; i--) {
+                const j = Math.floor(rnd() * (i + 1));
+                const tmp = keys[i]; keys[i] = keys[j]; keys[j] = tmp;
+            }
+            return keys.slice(0, DAILY_QUESTIONS).map(k => {
+                const items = DATASETS[k].items;
+                return { key: k, q: items[Math.floor(rnd() * items.length)] };
+            });
+        }
+
+        function evaluateDailyAchievements() {
+            const res = getDailyResults();
+            const keys = Object.keys(res);
+            if (!keys.length) return;
+            unlockAchievement('daily_first', 'Primeiro Desafio Diário', 'Concluíste o teu primeiro desafio diário.', '📅');
+            const best = getDailyBestStreak();
+            if (best >= 3) unlockAchievement('daily_streak_3', '3 dias seguidos', 'Concluíste o desafio diário 3 dias seguidos.', '🔥');
+            if (best >= 7) unlockAchievement('daily_streak_7', 'Uma semana seguida', 'Concluíste o desafio diário 7 dias seguidos.', '🔥');
+            if (best >= 30) unlockAchievement('daily_streak_30', 'Um mês seguido', 'Concluíste o desafio diário 30 dias seguidos.', '🏆');
+            if (keys.some(k => res[k].score === res[k].total)) unlockAchievement('daily_perfect', 'Desafio Perfeito', 'Acertaste 10/10 num desafio diário.', '💎');
+        }
+
+        function renderDailyCard() {
+            const el = document.getElementById('daily-card');
+            if (!el) return;
+            const res = getDailyResults();
+            const today = dailyDateKey();
+            const done = res[today];
+            const streak = getDailyStreak();
+            let streakText;
+            if (streak > 0) streakText = '🔥 ' + streak + (streak === 1 ? ' dia seguido' : ' dias seguidos');
+            else streakText = 'Sem sequência ativa';
+            const sub = done
+                ? 'Concluído hoje: ' + done.score + '/' + done.total + '. O próximo desafio abre amanhã.'
+                : DAILY_QUESTIONS + ' perguntas de ' + DAILY_QUESTIONS + ' categorias · ' + DAILY_SECONDS + ' s por pergunta' + (streak > 0 ? ' · joga hoje para manter a sequência' : '');
+            el.innerHTML =
+                '<div class="rounded-2xl p-3.5 bg-gradient-to-br from-violet-500/20 to-sky-500/10 border border-violet-400/40 flex flex-wrap items-center justify-between gap-3">' +
+                '<div class="min-w-0"><div class="text-sm sm:text-base font-black text-white">📅 Desafio diário</div>' +
+                '<div class="text-xs text-slate-300 mt-0.5">' + dqEsc(sub) + '</div>' +
+                '<div class="text-[11px] font-bold ' + (streak > 0 ? 'text-amber-300' : 'text-slate-400') + ' mt-1">' + dqEsc(streakText) + '</div></div>' +
+                '<button type="button" id="daily-card-btn" class="px-4 py-2 rounded-xl ' + (done ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-violet-500 hover:bg-violet-400 text-slate-950') + ' text-sm font-extrabold">' + (done ? 'Ver resultado' : 'Jogar') + '</button>' +
+                '</div>';
+            const btn = document.getElementById('daily-card-btn');
+            if (btn) btn.onclick = () => window.openDailyChallenge();
+        }
+
+        window.openDailyChallenge = function () {
+            const modal = document.getElementById('modal-daily');
+            const today = dailyDateKey();
+            const label = document.getElementById('daily-date-label');
+            if (label) label.textContent = new Date().toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+            if (getDailyResults()[today]) {
+                dailyState = null;
+                modal.classList.remove('hidden');
+                renderDailyResult(null);
+                return;
+            }
+            dailyState = { date: today, list: buildDailyQuestions(today), index: 0, score: 0, answers: [], locked: false, startedAt: performance.now(), questionStart: 0 };
+            modal.classList.remove('hidden');
+            renderDailyQuestion();
+        };
+
+        window.closeDailyChallenge = function () {
+            if (dailyState && dailyState.index < dailyState.list.length && !dailyState.finished) {
+                if (!window.confirm('Sair do desafio? Esta tentativa não fica registada e poderás recomeçar hoje.')) return;
+            }
+            clearInterval(dailyTimerHandle);
+            dailyTimerHandle = null;
+            dailyState = null;
+            document.getElementById('modal-daily').classList.add('hidden');
+            renderDailyCard();
+        };
+
+        function renderDailyVisual(box, q) {
+            box.innerHTML = '';
+            box.classList.add('hidden');
+            if (q.flagCode) {
+                box.classList.remove('hidden');
+                const img = document.createElement('img');
+                img.src = 'https://flagcdn.com/w320/' + q.flagCode + '.png';
+                img.alt = 'Bandeira';
+                img.className = 'h-28 rounded-xl border border-slate-700 shadow-lg object-contain bg-slate-950 p-1';
+                box.appendChild(img);
+            } else if (q.artObj) {
+                box.classList.remove('hidden');
+                const img = document.createElement('img');
+                img.alt = q.artObj.title;
+                img.className = 'max-h-44 rounded-xl border border-slate-700 shadow-lg object-contain bg-slate-950';
+                box.appendChild(img);
+                loadArtworkIntoImg(img, q.artObj);
+            } else if (q.glyph) {
+                box.classList.remove('hidden');
+                const g = document.createElement('div');
+                g.className = 'px-8 py-4 rounded-2xl bg-gradient-to-b from-amber-950/50 to-slate-950 border-2 border-amber-500/50 flex flex-col items-center';
+                const big = document.createElement('div');
+                big.className = 'text-6xl text-amber-300 leading-none select-none';
+                big.textContent = String(q.glyph).replace(' Crown / ', '');
+                const cap = document.createElement('div');
+                cap.className = 'text-[11px] font-bold uppercase tracking-widest text-amber-400/80 mt-2';
+                cap.textContent = q.glyphTitle || '';
+                g.append(big, cap);
+                box.appendChild(g);
+            } else if (q.cartouche) {
+                box.classList.remove('hidden');
+                const c = document.createElement('div');
+                c.className = 'px-6 py-3 rounded-full border-[3px] border-amber-400 bg-amber-950/40 text-3xl tracking-widest text-amber-200 select-none';
+                c.textContent = q.cartouche;
+                box.appendChild(c);
+            }
+        }
+
+        function renderDailyQuestion() {
+            const st = dailyState;
+            if (!st) return;
+            const item = st.list[st.index];
+            const q = item.q;
+            const ds = DATASETS[item.key];
+            const body = document.getElementById('daily-body');
+            st.locked = false;
+            st.questionStart = performance.now();
+
+            let options;
+            const prevKey = currentThemeKey;
+            currentThemeKey = item.key;
+            try { options = buildQuizOptions(q); } finally { currentThemeKey = prevKey; }
+
+            body.innerHTML =
+                '<div class="flex items-center justify-between gap-2 text-xs">' +
+                '<span class="font-bold text-slate-300">Pergunta ' + (st.index + 1) + ' de ' + st.list.length + '</span>' +
+                '<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-bold">' + dqEsc(ds.icon) + ' ' + dqEsc(q.group || ds.title) + '</span></div>' +
+                '<div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-sky-500" style="width:' + Math.round((st.index / st.list.length) * 100) + '%"></div></div>' +
+                '<div class="flex items-center gap-2"><div class="flex-1 h-2.5 rounded-full bg-slate-800 overflow-hidden"><div id="daily-time-bar" class="h-full bg-emerald-400" style="width:100%"></div></div>' +
+                '<span id="daily-time-left" class="w-9 text-right text-sm font-black font-mono text-white">' + DAILY_SECONDS + '</span></div>' +
+                '<div id="daily-visual" class="hidden flex justify-center"></div>' +
+                '<h4 class="text-base sm:text-lg font-black text-white leading-snug">' + dqEsc(q.mainQuestion) + '</h4>' +
+                '<p class="text-xs text-slate-400">' + dqEsc(q.subtext || '') + '</p>' +
+                '<div id="daily-options" class="space-y-2"></div>' +
+                '<div id="daily-feedback" class="min-h-[28px] rounded-xl px-3 py-1.5 flex items-center justify-center text-xs font-bold text-center"></div>';
+
+            renderDailyVisual(document.getElementById('daily-visual'), q);
+
+            const list = document.getElementById('daily-options');
+            const letters = ['A', 'B', 'C', 'D'];
+            options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full px-4 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border-2 border-slate-700 hover:border-sky-400 text-left flex items-center gap-3 transition';
+                btn.dataset.val = optText;
+                const badge = document.createElement('span');
+                badge.className = 'w-7 h-7 rounded-lg bg-slate-700 text-slate-200 text-xs font-black flex items-center justify-center shrink-0 opt-badge';
+                badge.textContent = letters[idx];
+                const label = document.createElement('span');
+                label.className = 'text-sm font-semibold text-slate-100';
+                label.textContent = optText;
+                btn.append(badge, label);
+                btn.onclick = () => handleDailyAnswer(optText, btn);
+                list.appendChild(btn);
+            });
+
+            clearInterval(dailyTimerHandle);
+            dailyTimerHandle = setInterval(() => {
+                if (dailyState !== st || st.locked) return;
+                const left = DAILY_SECONDS - (performance.now() - st.questionStart) / 1000;
+                const bar = document.getElementById('daily-time-bar');
+                const txt = document.getElementById('daily-time-left');
+                if (left <= 0) { handleDailyAnswer(null, null); return; }
+                if (bar) {
+                    bar.style.width = (left / DAILY_SECONDS * 100) + '%';
+                    bar.className = 'h-full ' + (left <= 5 ? 'bg-rose-500' : (left <= 10 ? 'bg-amber-400' : 'bg-emerald-400'));
+                }
+                if (txt) txt.textContent = String(Math.ceil(left));
+            }, 100);
+        }
+
+        function handleDailyAnswer(selected, btn) {
+            const st = dailyState;
+            if (!st || st.locked) return;
+            st.locked = true;
+            clearInterval(dailyTimerHandle);
+            dailyTimerHandle = null;
+            const item = st.list[st.index];
+            const q = item.q;
+            const ok = selected !== null && selected === q.answer;
+            if (ok) st.score++;
+            st.answers.push({ key: item.key, q, chosen: selected, ok });
+
+            const all = document.querySelectorAll('#daily-options button');
+            all.forEach(b => { b.disabled = true; });
+            const mark = (b, good) => {
+                b.className = 'w-full px-4 py-3 rounded-xl text-left flex items-center gap-3 border-2 ' + (good ? 'bg-emerald-500/20 border-emerald-400' : 'bg-rose-500/20 border-rose-500');
+                const badge = b.querySelector('.opt-badge');
+                if (badge) {
+                    badge.className = 'w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 opt-badge ' + (good ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white');
+                    badge.textContent = good ? '✓' : '✕';
+                }
+            };
+            if (btn) mark(btn, ok);
+            if (!ok) all.forEach(b => { if (b.dataset.val === q.answer) mark(b, true); });
+
+            const fb = document.getElementById('daily-feedback');
+            if (fb) {
+                fb.className = 'min-h-[28px] rounded-xl px-3 py-1.5 flex items-center justify-center text-xs font-bold text-center ' + (ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300');
+                fb.textContent = ok ? '✓ Correto!' : (selected === null ? '⏱ Tempo esgotado! Resposta correta: ' + q.answer : '✕ Errado! Resposta correta: ' + q.answer);
+            }
+
+            setTimeout(() => {
+                if (dailyState !== st) return;
+                st.index++;
+                if (st.index < st.list.length) renderDailyQuestion();
+                else finishDailyChallenge();
+            }, ok ? 700 : 1700);
+        }
+
+        function finishDailyChallenge() {
+            const st = dailyState;
+            if (!st || st.finished) return;
+            st.finished = true;
+            const total = st.list.length;
+            const pct = Math.round((st.score / total) * 100);
+
+            // Contabiliza as respostas nas estatísticas (apenas quando o desafio é concluído).
+            st.answers.forEach(a => {
+                try {
+                    appStats.totalAnswered++;
+                    const ts = appStats.themes[a.key];
+                    if (ts) ts.answered++;
+                    if (a.ok) {
+                        appStats.totalCorrect++;
+                        if (ts) {
+                            ts.correct++;
+                            ts.masteredQuestions = Array.isArray(ts.masteredQuestions) ? ts.masteredQuestions : [];
+                            const mk = getAchievementQuestionKey(a.q);
+                            if (!ts.masteredQuestions.includes(mk)) ts.masteredQuestions.push(mk);
+                        }
+                    } else {
+                        appStats.totalWrong++;
+                        appStats.mistakes = appStats.mistakes || [];
+                        appStats.mistakes.unshift({ date: new Date().toISOString(), category: DATASETS[a.key]?.title || a.key, question: a.q.mainQuestion, wrong: a.chosen === null ? '(sem resposta: tempo esgotado)' : a.chosen, right: a.q.answer, source: 'Desafio diário' });
+                    }
+                } catch (e) {}
+            });
+            appStats.mistakes = (appStats.mistakes || []).slice(0, 100);
+
+            getDailyResults()[st.date] = { score: st.score, total };
+            appStats.daily = sanitizeDaily(appStats.daily);
+            appStats.history = appStats.history || [];
+            appStats.history.unshift({ date: new Date().toISOString(), category: 'Desafio diário', mode: 'Desafio', score: st.score, total, pct, timeMs: performance.now() - st.startedAt, completed: true });
+            appStats.history = appStats.history.slice(0, 100);
+
+            reconcileAchievementsFromSavedProgress();
+            saveState();
+            try { updateGlobalHeaderBadge(); } catch (e) {}
+            renderDailyCard();
+            renderDailyResult(st);
+        }
+
+        function renderDailyResult(st) {
+            const body = document.getElementById('daily-body');
+            const res = getDailyResults();
+            const today = dailyDateKey();
+            const r = st ? { score: st.score, total: st.list.length } : res[today];
+            if (!r) return;
+            const pct = Math.round((r.score / r.total) * 100);
+            const msg = pct === 100 ? 'Perfeito!' : pct >= 80 ? 'Excelente!' : pct >= 60 ? 'Muito bom!' : pct >= 40 ? 'Bom esforço!' : 'Amanhã há mais.';
+            const streak = getDailyStreak();
+            const best = getDailyBestStreak();
+            let review = '';
+            if (st) {
+                review = '<div class="space-y-1.5">' + st.answers.map(a => {
+                    const ds = DATASETS[a.key];
+                    return '<div class="px-3 py-2 rounded-xl border text-xs ' + (a.ok ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-rose-500/10 border-rose-500/30') + '">' +
+                        '<div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-300">' + dqEsc(ds.icon) + ' ' + dqEsc(ds.title) + '</span><span class="font-black ' + (a.ok ? 'text-emerald-300' : 'text-rose-300') + '">' + (a.ok ? '✓' : (a.chosen === null ? '⏱' : '✕')) + '</span></div>' +
+                        '<div class="text-slate-200 mt-0.5">' + dqEsc(a.q.mainQuestion) + '</div>' +
+                        '<div class="text-slate-400 mt-0.5">Resposta: <span class="text-white font-bold">' + dqEsc(a.q.answer) + '</span></div></div>';
+                }).join('') + '</div>';
+            }
+            body.innerHTML =
+                '<div class="text-center space-y-1 py-2">' +
+                '<div class="text-5xl font-black text-white">' + r.score + '<span class="text-2xl text-slate-400">/' + r.total + '</span></div>' +
+                '<div class="text-sm font-bold text-sky-300">' + dqEsc(msg) + '</div>' +
+                '<div class="text-xs font-bold ' + (streak > 0 ? 'text-amber-300' : 'text-slate-400') + '">🔥 ' + streak + (streak === 1 ? ' dia seguido' : ' dias seguidos') + ' · melhor sequência: ' + best + '</div>' +
+                '<div class="text-xs text-slate-400">' + (st ? 'Resultado registado. O próximo desafio abre amanhã.' : 'Já concluíste o desafio de hoje. O próximo abre amanhã.') + '</div></div>' +
+                review +
+                '<button type="button" onclick="window.closeDailyChallenge()" class="w-full px-4 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm">Fechar</button>';
+        }
+
         window.onload = function() {
             setSplashProgress(50, 'A organizar temáticas por ordem alfabética...');
             loadPreferences();
@@ -7525,7 +7929,7 @@
     <footer class="max-w-7xl mx-auto mt-10 px-4 sm:px-6 pb-8">
         <hr class="border-t border-slate-700/80 mb-4">
         <div class="text-center text-[11px] sm:text-xs text-slate-400 leading-relaxed">
-            <p><span class="font-semibold text-slate-300">Versão:</span> v.3.4 <span class="mx-1.5 text-slate-600">|</span> <span class="font-semibold text-slate-300">Última atualização:</span> 21/12/2026</p>
+            <p><span class="font-semibold text-slate-300">Versão:</span> v.3.5 <span class="mx-1.5 text-slate-600">|</span> <span class="font-semibold text-slate-300">Última atualização:</span> 21/12/2026</p>
             <p class="mt-1"><span class="font-semibold text-slate-300">Criador:</span> Jacinto Palma <span class="mx-1.5 text-slate-600">|</span> <a href="mailto:palmajac7@gmail.com" class="text-sky-300 hover:text-sky-200 underline underline-offset-2">palmajac7@gmail.com</a></p>
         </div>
     </footer>
@@ -7610,7 +8014,7 @@
                 }
             };
 
-            const APP_VERSION = 'v3.4';
+            const APP_VERSION = 'v3.5';
             window.openReleaseNotes = function () {
                 const m = document.getElementById('modal-releasenotes');
                 if (m) m.classList.remove('hidden');
@@ -7653,7 +8057,7 @@
             }
             function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
             function hasProgress() {
-                try { return typeof STORAGE_KEY !== 'undefined' && !!localStorage.getItem(STORAGE_KEY); } catch (e) { return false; }
+                try { return !!localStorage.getItem('desafio_quizz_v4_state'); } catch (e) { return false; }
             }
             function fmtDate(ts) { return new Date(ts).toLocaleDateString('pt-PT'); }
             function daysSince(ts) { return Math.floor((Date.now() - ts) / DAY); }
