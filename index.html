@@ -556,6 +556,9 @@
                         <button onclick="window.packAllArtOffline()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold">
                             📦 Descarregar &amp; Empacotar 45 Obras
                         </button>
+                        <button id="btn-export-art-zip" onclick="window.exportArtZip()" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold">
+                            🗂️ Exportar imagens para o repositório (.zip)
+                        </button>
                         <label class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold cursor-pointer">
                             📁 Carregar Imagens Locais
                             <input type="file" accept="image/*" multiple onchange="window.handleLocalArtFilesUpload(event)" class="hidden">
@@ -4624,7 +4627,25 @@
             });
         }
 
+        // Imagens incluídas no repositório (pasta arte/): têm prioridade sobre tudo o resto.
+        const localArtStatus = {};
+        function tryLocalArt(artObj) {
+            return new Promise((resolve) => {
+                if (localArtStatus[artObj.id] === false) return resolve(null);
+                const url = 'arte/' + artObj.id + '.jpg';
+                const im = new Image();
+                im.onload = () => { localArtStatus[artObj.id] = true; resolve(im.naturalWidth > 0 ? url : null); };
+                im.onerror = () => { localArtStatus[artObj.id] = false; resolve(null); };
+                im.src = url;
+            });
+        }
+
         async function loadArtworkIntoImg(imgEl, artObj) {
+            const localUrl = await tryLocalArt(artObj);
+            if (localUrl) {
+                imgEl.src = localUrl;
+                return;
+            }
             if (artCacheMap[artObj.id]) {
                 imgEl.src = artCacheMap[artObj.id];
                 return;
@@ -4681,6 +4702,121 @@
                 counter.textContent = `${count} / ${ARTWORKS_DB.length} obras prontas offline`;
             }
         }
+
+        // ---------- Exportar imagens de Arte para o repositório (.zip, sem compressão) ----------
+        const CRC_TABLE = (() => {
+            const t = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                t[n] = c >>> 0;
+            }
+            return t;
+        })();
+        function crc32(bytes) {
+            let c = 0xFFFFFFFF;
+            for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
+        function buildZip(files) {
+            const enc = new TextEncoder();
+            const now = new Date();
+            const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+            const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+            const chunks = [];
+            const central = [];
+            let offset = 0;
+            files.forEach((f) => {
+                const name = enc.encode(f.name);
+                const crc = crc32(f.data);
+                const size = f.data.length;
+                const lh = new DataView(new ArrayBuffer(30));
+                lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+                lh.setUint16(8, 0, true); lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+                lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+                lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+                chunks.push(new Uint8Array(lh.buffer), name, f.data);
+                const ch = new DataView(new ArrayBuffer(46));
+                ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+                ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true);
+                ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true);
+                ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+                central.push(new Uint8Array(ch.buffer), name);
+                offset += 30 + name.length + size;
+            });
+            let centralSize = 0;
+            central.forEach(c => centralSize += c.length);
+            const end = new DataView(new ArrayBuffer(22));
+            end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+            end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+            return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+        }
+
+        function urlToJpegBlob(url, maxW, quality) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.referrerPolicy = 'no-referrer';
+                const timer = setTimeout(() => reject(new Error('timeout')), 20000);
+                img.onload = () => {
+                    clearTimeout(timer);
+                    try {
+                        const scale = Math.min(1, maxW / (img.naturalWidth || maxW));
+                        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+                        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        canvas.toBlob((b) => b ? resolve(b) : reject(new Error('blob')), 'image/jpeg', quality);
+                    } catch (err) { reject(err); }
+                };
+                img.onerror = () => { clearTimeout(timer); reject(new Error('load')); };
+                img.src = url;
+            });
+        }
+
+        window.exportArtZip = async function() {
+            const wrap = document.getElementById('art-pack-progress-wrap');
+            const bar = document.getElementById('art-pack-progress-bar');
+            const status = document.getElementById('art-pack-status');
+            const btn = document.getElementById('btn-export-art-zip');
+            if (btn) btn.disabled = true;
+            if (wrap) wrap.classList.remove('hidden');
+            const files = [];
+            const failed = [];
+            for (let i = 0; i < ARTWORKS_DB.length; i++) {
+                const art = ARTWORKS_DB[i];
+                if (status) status.textContent = `A preparar ${i + 1}/${ARTWORKS_DB.length}: ${art.title}`;
+                if (bar) bar.style.width = Math.round((i / ARTWORKS_DB.length) * 100) + '%';
+                let blob = null;
+                try {
+                    const urls = await resolveArtworkCandidates(art);
+                    for (const u of urls) {
+                        if (!u || u.startsWith('data:')) continue;
+                        try { blob = await urlToJpegBlob(u, 800, 0.85); if (blob) break; } catch (e) {}
+                    }
+                } catch (e) {}
+                if (!blob && artCacheMap[art.id]) {
+                    try { blob = await (await fetch(artCacheMap[art.id])).blob(); } catch (e) {}
+                }
+                if (blob) files.push({ name: 'arte/' + art.id + '.jpg', data: new Uint8Array(await blob.arrayBuffer()) });
+                else failed.push(art.title);
+            }
+            if (bar) bar.style.width = '100%';
+            if (files.length) {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(buildZip(files));
+                a.download = 'arte_imagens.zip';
+                a.click();
+            }
+            if (status) {
+                status.textContent = `Concluído: ${files.length} de ${ARTWORKS_DB.length} imagens no ficheiro arte_imagens.zip.` +
+                    (failed.length ? ` Em falta: ${failed.join('; ')}.` : '');
+            }
+            if (btn) btn.disabled = false;
+        };
 
         window.packAllArtOffline = async function() {
             const wrap = document.getElementById('art-pack-progress-wrap');
@@ -7331,6 +7467,11 @@
                         swReg = reg;
                         if (reg.waiting && navigator.serviceWorker.controller) onWaiting(reg.waiting);
                         reg.addEventListener('updatefound', () => track(reg.installing));
+                    }).catch(() => {});
+                    // Guarda as imagens de Arte do repositório para uso offline (só as que ainda faltam).
+                    navigator.serviceWorker.ready.then((reg) => {
+                        const urls = Array.from({ length: 45 }, (_, i) => 'arte/art_' + String(i + 1).padStart(2, '0') + '.jpg');
+                        if (reg.active) reg.active.postMessage({ type: 'CACHE_ART', urls });
                     }).catch(() => {});
                 });
                 navigator.serviceWorker.addEventListener('controllerchange', () => {

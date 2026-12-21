@@ -1,8 +1,9 @@
 /* Service worker do Desafio Quizz.
    Aumenta VERSION sempre que publicares uma nova versão da app. */
-const VERSION = 'v3.2-2';
+const VERSION = 'v3.2-3';
 const CORE_CACHE = 'desafio-quizz-core-' + VERSION;
 const RUNTIME_CACHE = 'desafio-quizz-runtime';
+const ART_CACHE = 'desafio-quizz-art';
 
 const CORE_FILES = [
   './',
@@ -38,7 +39,21 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (data.type === 'CACHE_ART' && Array.isArray(data.urls)) {
+    // Guarda as imagens de Arte do repositório que ainda não estão em cache.
+    event.waitUntil((async () => {
+      const cache = await caches.open(ART_CACHE);
+      for (const u of data.urls) {
+        try {
+          if (await cache.match(u)) continue;
+          const res = await fetch(u, { cache: 'reload' });
+          if (res && res.ok) await cache.put(u, res);
+        } catch (e) {}
+      }
+    })());
+  }
 });
 
 self.addEventListener('activate', (event) => {
